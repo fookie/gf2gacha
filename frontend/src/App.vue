@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import {onBeforeMount, onMounted, ref} from "vue";
-import {ExportMccExcel, ExportRawJson, GetCurrentVersion, GetLatestVersion, GetLogInfo, GetPoolInfo, GetSettingFont, GetUserList, HandleCommunityTasks, ImportMccExcel, ImportRawJson, MergeEreRecord, UpdatePoolInfo, UpdateTo} from "../wailsjs/go/main/App";
+import {ExportMccExcel, ExportRawJson, GetCurrentVersion, GetLatestVersion, GetLogInfo, GetPoolInfo, GetSettingAutoProcessAfterCapture, GetSettingFont, GetUserList, HandleCommunityTasks, ImportMccExcel, ImportRawJson, MergeEreRecord, UpdatePoolInfo, UpdateTo} from "../wailsjs/go/main/App";
 import PoolCard from "./components/PoolCard.vue";
 import {model} from "../wailsjs/go/models";
 import 'element-plus/es/components/message/style/css'
@@ -25,6 +25,8 @@ const loading = ref(false);
 const dialogInfoVisible = ref(false)
 const dialogSettingVisible = ref(false)
 const captureSettingVisible = ref(false)
+const autoProcessAfterCapture = ref(false)
+const captureProcessRunning = ref(false)
 
 const getUidList = async () => {
   await GetUserList().then(result => {
@@ -148,6 +150,49 @@ const handleCommunityTasks = () => {
   })
 }
 
+const handleCaptureSuccess = async () => {
+  await GetSettingAutoProcessAfterCapture().then(result => {
+    autoProcessAfterCapture.value = result
+  })
+  if (!autoProcessAfterCapture.value || captureProcessRunning.value) {
+    if (!autoProcessAfterCapture.value) {
+      ElMessage({message: "捕获成功", type: 'success', plain: true, showClose: true, duration: 2000})
+    }
+    return
+  }
+
+  captureProcessRunning.value = true
+  loading.value = true
+  const results: string[] = []
+  try {
+    try {
+      const updateResult = await UpdatePoolInfo(false)
+      const uid = updateResult[0]
+      if (!uidList.value.includes(uid)) {
+        uidList.value.push(uid)
+      }
+      currentUid.value = uid
+      results.push(`增量更新成功：${updateResult.slice(1).join('；')}`)
+    } catch (err) {
+      results.push(`增量更新失败：${err}`)
+    }
+
+    await getAllPoolInfo()
+
+    try {
+      const communityResult = await HandleCommunityTasks()
+      results.push(`一键社区成功：${communityResult.join('；')}`)
+    } catch (err) {
+      results.push(`一键社区失败：${err}`)
+    }
+
+    ElMessage({message: `捕获成功<br/>${results.join('<br/>')}`, type: results.some(item => item.includes('失败')) ? 'warning' : 'success', plain: true, showClose: true, duration: 0, dangerouslyUseHTMLString: true})
+  } finally {
+    loading.value = false
+    captureProcessRunning.value = false
+  }
+}
+
 const checkUpdate = () => {
   GetLatestVersion().then(latestVersion => {
     if (latestVersion != version.value) {
@@ -179,6 +224,9 @@ onBeforeMount(async () => {
 })
 
 onMounted(async () => {
+  await GetSettingAutoProcessAfterCapture().then(result => {
+    autoProcessAfterCapture.value = result
+  })
   await getUidList()
   if (uidList.value.length > 0) {
     currentUid.value = uidList.value[0]
@@ -263,6 +311,6 @@ onMounted(async () => {
       </div>
     </el-dialog>
     <SettingDialog v-model="dialogSettingVisible"/>
-    <CaptureDialog v-model="captureSettingVisible"/>
+    <CaptureDialog v-model="captureSettingVisible" @capture-success="handleCaptureSuccess"/>
   </div>
 </template>

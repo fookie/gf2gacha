@@ -82,3 +82,12 @@ func SetLayout(layoutType int64) error {
 	viper.Set("layout", layoutType)
 	return viper.WriteConfig()
 }
+
+func GetAutoProcessAfterCapture() bool {
+	return viper.GetBool("autoProcessAfterCapture")
+}
+
+func SetAutoProcessAfterCapture(enabled bool) error {
+	viper.Set("autoProcessAfterCapture", enabled)
+	return viper.WriteConfig()
+}

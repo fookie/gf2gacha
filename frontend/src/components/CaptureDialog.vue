@@ -2,14 +2,14 @@
 import {CaptureClose, CaptureStart} from "../../wailsjs/go/main/App";
 import {onMounted} from "vue";
 import {EventsOn} from "../../wailsjs/runtime";
-import {ElMessage} from "element-plus";
 
 const visible = defineModel({type: Boolean, required: true})
+const emit = defineEmits<{ captureSuccess: [] }>()
 
 onMounted(() => {
   EventsOn("captureSuccess", () => {
     visible.value = false;
-    ElMessage({message: "捕获成功", type: 'success', plain: true, showClose: true, duration: 2000})
+    emit('captureSuccess')
   })
 })
 

@@ -305,6 +305,14 @@ func (a *App) SaveSettingLayout(layoutType int64) error {
 	return config.SetLayout(layoutType)
 }
 
+func (a *App) GetSettingAutoProcessAfterCapture() bool {
+	return config.GetAutoProcessAfterCapture()
+}
+
+func (a *App) SaveSettingAutoProcessAfterCapture(enabled bool) error {
+	return config.SetAutoProcessAfterCapture(enabled)
+}
+
 func (a *App) CaptureStart() error {
 	_, err := os.Stat("ca.crt")
 	if err != nil {
